@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chat">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Chat</title>
+<script>try{var t=localStorage.getItem("chatTheme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
+<style>
+:root{--bg:#eef0f3;--panel:#fff;--panel2:#f4f6f9;--line:#d9dce1;--text:#1d2228;--muted:#6b7280;--accent:#1769aa;--accent2:#dcecf9;--bad:#c0392b;--good:#15803d;--hover:#f3f6fa;--mine:#f2f8ff;--shadow:0 1px 2px rgba(0,0,0,.08),0 3px 10px rgba(0,0,0,.06)}
+:root[data-theme="dark"]{--bg:#101318;--panel:#1a1e24;--panel2:#22272e;--line:#333a45;--text:#e5e8ee;--muted:#9aa3b2;--accent:#5fb0f0;--accent2:#16324a;--bad:#ff7b6b;--good:#5fd08a;--hover:#20252d;--mine:#18222e;--shadow:0 1px 2px rgba(0,0,0,.5),0 3px 10px rgba(0,0,0,.35);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;font:14px/1.55 -apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;color:var(--text);background:var(--bg)}
+button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);background:var(--panel2);border-radius:6px;cursor:pointer;color:var(--text);white-space:nowrap}
+button:hover{filter:brightness(.96)}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+:root[data-theme="dark"] button.primary{color:#06223a}
+button.sm{padding:1px 7px;font-size:12px}
+button.link{border:none;background:none;color:var(--accent);padding:0 2px}
+input,select,textarea{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.note{color:var(--muted);font-size:12px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+#app{display:flex;flex-direction:column;height:100vh}
+#top{background:var(--panel);border-bottom:1px solid var(--line);padding:7px 12px;display:flex;align-items:center;gap:8px}
+#top h1{font-size:16px;margin:0 6px 0 0}
+#conn{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+#conn i{width:8px;height:8px;border-radius:50%;background:#aaa;display:inline-block}
+#conn.on i{background:var(--good)}#conn.off i{background:var(--bad)}
+#me{font-size:13px;color:var(--muted);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#main{flex:1;display:flex;min-height:0}
+#side{width:220px;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:10px 8px;gap:4px;overflow:auto}
+#side h4{margin:8px 6px 2px;font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center}
+.room{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;cursor:pointer;color:var(--text)}
+.room:hover{background:var(--hover)}
+.room.on{background:var(--accent2);font-weight:600}
+.room .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{background:var(--accent);color:#fff;border-radius:9px;font-size:11px;padding:0 6px;min-width:18px;text-align:center}
+:root[data-theme="dark"] .badge{color:#06223a}
+.who{display:flex;align-items:center;gap:6px;padding:2px 8px;font-size:13px}
+.who i{width:7px;height:7px;border-radius:50%;background:var(--good);flex:none}
+.who .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .st{font-size:11.5px;color:var(--good)}
+.who.out{color:var(--muted)}
+.who.out i{background:transparent;border:1.5px solid var(--muted);width:5px;height:5px}
+.who.out .st{color:var(--muted)}
+.who.me{cursor:pointer;border-radius:6px}.who.me:hover{background:var(--hover)}
+#bSt{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#bSt i{width:8px;height:8px;border-radius:50%;background:var(--good)}
+#bSt.out{color:var(--muted)}#bSt.out i{background:transparent;border:1.5px solid var(--muted);width:6px;height:6px}
+#onlineLine{cursor:pointer}
+#center{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+#rhead{padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;gap:8px}
+#rhead b{font-size:15px}
+#msgs{flex:1;overflow:auto;padding:8px 0 12px}
+.more{text-align:center;padding:6px}
+.day{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:12px 16px 4px}
+.day::before,.day::after{content:"";flex:1;border-top:1px solid var(--line)}
+.msg{display:grid;grid-template-columns:38px 1fr;gap:0 10px;padding:3px 16px;position:relative}
+.msg:hover{background:var(--hover)}
+.msg.mine{background:var(--mine)}
+.msg.mine:hover{background:var(--hover)}
+.msg .av{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;margin-top:3px}
+.msg .hd{display:flex;align-items:baseline;gap:8px}
+.msg .hd b{font-size:14px}
+.msg .hd span{color:var(--muted);font-size:11.5px}
+.msg.cont{padding-top:0}
+.msg.cont .av{visibility:hidden;height:0}
+.msg .tm{display:none}
+.msg.cont .tm{display:block;position:absolute;left:10px;top:5px;font-size:10.5px;color:var(--muted);visibility:hidden}
+.msg.cont:hover .tm{visibility:visible}
+.body{white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+.body a{color:var(--accent)}
+.edited{color:var(--muted);font-size:11px;margin-left:4px}
+.acts{position:absolute;right:14px;top:-10px;display:none;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:2px;box-shadow:var(--shadow)}
+.msg:hover .acts{display:flex}
+.acts button{border:none;background:none;padding:2px 7px;font-size:12px}
+.acts button:hover{background:var(--hover)}
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+.rx{display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 6px;border:1px solid var(--line);background:var(--panel);border-radius:12px;font-size:13px;line-height:20px;cursor:pointer}
+.rx span{font-size:11.5px;color:var(--muted);font-weight:600}
+.rx.me{background:var(--accent2);border-color:var(--accent)}
+.rx.me span{color:var(--accent)}
+.rx:hover{filter:brightness(.97)}
+.rx.add{color:var(--muted);padding:1px 8px;opacity:0;transition:opacity .12s}
+.msg:hover .rx.add,.rx.add:focus{opacity:1}
+#rxPick{position:fixed;z-index:60;display:flex;gap:2px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#rxPick button{border:none;background:none;font-size:20px;line-height:1;padding:5px;border-radius:50%;cursor:pointer;transition:transform .1s}
+#rxPick button:hover{background:var(--hover);transform:scale(1.2)}
+#rxPick button.me{background:var(--accent2)}
+@media (hover:none){.rx.add{opacity:1}}
+.att{margin-top:4px}
+.att img{max-width:min(420px,100%);max-height:320px;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;display:block;background:var(--panel2)}
+.file{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--panel);max-width:100%}
+.file .ic{font-size:22px}
+.file .fn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px}
+#composer{border-top:1px solid var(--line);background:var(--panel);padding:8px 12px}
+#composer{position:relative}
+#typing{position:absolute;left:12px;bottom:100%;margin-bottom:6px;max-width:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px 10px 2px 10px;font-size:12px;color:var(--muted);box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:3}
+#typing i{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--muted);margin-left:3px;vertical-align:middle;animation:tdot 1.2s infinite ease-in-out}
+#typing i:nth-of-type(2){animation-delay:.2s}#typing i:nth-of-type(3){animation-delay:.4s}
+@keyframes tdot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+#staged{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+#staged .chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 4px 3px 8px;font-size:12.5px;max-width:260px}
+#staged .chip img{width:34px;height:34px;object-fit:cover;border-radius:5px}
+#staged .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#inp{width:100%;resize:none;min-height:40px;max-height:200px;line-height:1.5}
+#drop{position:absolute;inset:0;background:rgba(23,105,170,.10);border:3px dashed var(--accent);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--accent);z-index:9;pointer-events:none}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:30}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:20px 22px;width:min(460px,92vw);max-height:88vh;overflow:auto}
+.box h2{margin:0 0 12px;font-size:17px}
+.fr{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;align-items:center;margin-bottom:8px}
+.fr label{color:var(--muted);font-size:12.5px}
+.err{color:var(--bad);font-size:13px;min-height:1.2em;white-space:pre-wrap}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+table.t th{color:var(--muted);font-weight:500;font-size:12px}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:40;cursor:zoom-out}
+#viewer img{max-width:94vw;max-height:90vh;border-radius:6px;background:#fff}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:7px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;font-size:13px;max-width:80vw}
+.empty{color:var(--muted);text-align:center;padding:40px 20px}
+#roomSel,#bRoom2,#onlineLine{display:none}
+#onlineLine{padding:3px 14px;border-bottom:1px solid var(--line);background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:700px){
+  #side{display:none}
+  #rname{display:none}
+  #roomSel{display:block;flex:1;min-width:0;font-weight:600}
+  #bRoom2{display:inline-block}
+  #onlineLine{display:block}
+  #rhead{padding:6px 10px}
+  .msg{padding:3px 10px;grid-template-columns:32px 1fr;gap:0 8px}
+  .msg .av{width:30px;height:30px;font-size:13px}
+  .msg.cont .tm{left:4px}
+  #top{padding:6px 10px;gap:6px}
+  #me,#connT{display:none}
+  #conn i{flex:none}
+  #top>button,#top>select{flex:none}
+  #composer{padding:6px 8px}
+  .att img{max-width:100%}
+  .file{flex-wrap:wrap;row-gap:6px}
+  .file .fn{max-width:250px}
+  #onlineLine b{color:var(--good);font-weight:400}
+}
+/* ===== スマホ版（ホーム画面に追加して使う）：PC の Chat と同じ見た目のまま、指で使いやすく ===== */
+html, body { height: 100%; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+/* 画面の高さはキーボードが出たときに合わせて縮める（--appH はスクリプトで入れる） */
+#app { height: 100vh; height: var(--appH, 100dvh); padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+#msgs { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#composer { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+.ov { padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+@media (pointer: coarse) {
+  /* iPhone は 16px より小さい入力欄を押すと画面が拡大されるので */
+  input, select, textarea { font-size: 16px; }
+  button { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+  button.sm { min-height: 32px; padding: 4px 10px; }
+  #bAttach { min-width: 44px; font-size: 18px; }
+  #bSend { min-width: 64px; }
+  #inp { min-height: 42px; }
+  /* 指ではホバーできないので、メッセージの操作（いいね・編集・削除・引用）は押したメッセージに出す */
+  .msg.tapped .acts { display: flex !important; }
+}
+/* PC のイゴ〜るとつながっていないので、イゴ〜るのタブで開くボタンは出さない */
+[data-sheet], [data-graph] { display: none !important; }
+#mInstall { position: fixed; left: 10px; right: 10px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 45; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 10px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; }
+#mInstall b { color: var(--accent); }
+#mInstall .grow { flex: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <h1>Chat</h1>
+    <span id="conn" title="リアルタイム接続"><i></i><span id="connT">未接続</span></span>
+    <span class="grow"></span>
+    <span id="me"></span>
+    <button id="bSt" class="sm" hidden title="クリックで「在席／不在」を切り替え"></button>
+    <button id="bMembers" hidden>メンバー</button>
+    <button id="bSet">設定</button>
+    <select id="themeSel" title="表示"><option value="light">ライト</option><option value="dark">ダーク</option></select>
+  </div>
+  <div id="main">
+    <div id="side">
+      <h4>部屋 <span class="grow"></span><button class="sm" id="bRoom" title="部屋を作る">＋</button></h4>
+      <div id="rooms"></div>
+      <h4>在席・不在</h4>
+      <div id="online"></div>
+    </div>
+    <div id="center">
+      <div id="rhead"><b id="rname"></b><select id="roomSel" title="部屋"></select><button class="sm" id="bRoom2" title="部屋を作る">＋</button><span class="grow"></span><button class="sm" id="bExport" title="この部屋のやりとりをテキストで保存">書き出し</button></div>
+      <div id="onlineLine" class="note"></div>
+      <div id="msgs"></div>
+      <div id="composer">
+        <div id="typing" hidden><span id="typingT"></span><i></i><i></i><i></i></div>
+        <div id="staged"></div>
+        <div class="row" style="flex-wrap:nowrap;align-items:flex-end">
+          <button id="bAttach" title="ファイルを添付（ドラッグ＆ドロップ・画像の貼り付けもできます）">📎</button>
+          <textarea id="inp" rows="1" placeholder="メッセージ（Enter で送信）" title="Enter で送信、Shift+Enter で改行"></textarea>
+          <button id="bSend" class="primary">送信</button>
+        </div>
+      </div>
+      <div id="drop" hidden>ここに落とすと添付します</div>
+    </div>
+  </div>
+</div>
+<div id="rxPick" hidden></div>
+<div id="auth" class="ov" hidden>
+  <div class="box">
+    <h2 id="aTitle">Chat にログイン</h2>
+    <div class="fr"><label>メールアドレス</label><input id="aEmail" type="email" autocomplete="username"></div>
+    <div class="fr"><label>パスワード</label><input id="aPw" type="password" autocomplete="current-password"></div>
+    <div class="fr" id="aNameRow" hidden><label>表示名</label><input id="aName" placeholder="例：山田"></div>
+    <div class="err" id="aErr"></div>
+    <div class="row" style="margin-top:8px"><button class="primary" id="aGo">ログイン</button><span class="grow"></span><button class="link" id="aMode">はじめての人：アカウントを作る</button></div>
+    <details style="margin-top:14px"><summary class="note">接続先（Supabase）</summary>
+      <div class="fr" style="margin-top:8px"><label>Project URL</label><input id="cUrl" spellcheck="false"></div>
+      <div class="fr"><label>公開用の鍵</label><input id="cKey" spellcheck="false"></div>
+      <div class="note">publishable key（anon key）を入れます。secret key は入れないでください。</div>
+      <button class="sm" id="cSave" style="margin-top:6px">接続先を保存</button>
+    </details>
+  </div>
+</div>
+<div id="pending" class="ov" hidden>
+  <div class="box">
+    <h2>メンバー名簿に載っていません</h2>
+    <p><b id="pEmail"></b> でログインしました。管理者がこのメールアドレスをメンバー名簿に入れると、チャットが使えるようになります。</p>
+    <div class="row"><button class="primary" id="pRetry">もう一度確かめる</button><span class="grow"></span><button id="pOut">ログアウト</button></div>
+  </div>
+</div>
+<div id="dlg" class="ov" hidden><div class="box" id="dlgBox"></div></div>
+<div id="viewer" hidden><img id="vImg" alt=""></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" multiple hidden>
+<script>
+/* ===================== Chat：研究室のチャット（Supabase） ===================== */
+const $ = id => document.getElementById(id);
+const H = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.opacity = 0, ms || 2600); };
+const DEF = { url: 'https://zzbxxtzhsrlnswzsrlsk.supabase.co', key: 'sb_publishable_QfETQEpR1Ic7urSMSuXM3Q_H0EKA02i' };
+let CFG = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('chatCfg') || '{}') }; } catch (e) { return { ...DEF }; } })();
+const MAXF = 50 * 1024 * 1024;
+const HOST = () => { try { if (window.opener && !window.opener.closed && window.opener.igoruShowTab) return window.opener; } catch (e) { } try { if (parent !== window && parent.igoruShowTab) return parent; } catch (e) { } return null; };
+const POPUP = (() => { try { return !!window.opener || parent === window; } catch (e) { return true; } })();
+
+/* ---------- ログイン ---------- */
+const SKEY = () => 'chatSession:' + CFG.url;
+let SES = null;
+const loadSes = () => { try { return JSON.parse(localStorage.getItem(SKEY()) || 'null'); } catch (e) { return null; } };
+const saveSes = s => { SES = s; try { if (s) localStorage.setItem(SKEY(), JSON.stringify(s)); else localStorage.removeItem(SKEY()); } catch (e) { } };
+const normSes = j => ({ access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at ? j.expires_at * 1000 : Date.now() + (j.expires_in || 3600) * 1000, user: { id: j.user.id, email: j.user.email, name: (j.user.user_metadata || {}).name || '' } });
+async function errText(r) { let t = ''; try { const j = await r.json(); t = j.msg || j.message || j.error_description || j.error || JSON.stringify(j); } catch (e) { t = r.statusText; } return t; }
+const JA = { 'Invalid login credentials': 'メールアドレスかパスワードが違います', 'Email not confirmed': 'メールアドレスの確認がまだです。届いたメールのリンクを開いてから、もう一度ログインしてください', 'User already registered': 'このメールアドレスはもう登録されています。ログインしてください', 'Password should be at least 6 characters.': 'パスワードは 6 文字以上にしてください', 'Signups not allowed for this instance': '新しいアカウントは作れない設定です。管理者に頼んでください' };
+const ja = m => JA[m] || (/rate limit/i.test(m) ? '短い時間に何度も試したため、しばらく使えません。少し待ってからもう一度どうぞ' : m);
+async function authPost(path, body) {
+  const r = await fetch(CFG.url + '/auth/v1/' + path, { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(ja(await errText(r)));
+  const t = await r.text(); try { return t.trim() ? JSON.parse(t) : {}; } catch (e) { return {}; }
+}
+let refreshing = null;
+async function refresh() {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    const cur = loadSes(); if (cur && cur.expires_at - Date.now() > 90e3 && (!SES || cur.access_token !== SES.access_token)) { SES = cur; return; }   // 別のタブが更新済み
+    try { const j = await authPost('token?grant_type=refresh_token', { refresh_token: (cur || SES).refresh_token }); saveSes(normSes(j)); rtToken(); }
+    catch (e) { saveSes(null); showAuth('もう一度ログインしてください'); throw e; }
+  })();
+  try { await refreshing; } finally { refreshing = null; }
+}
+async function token() { if (!SES) throw new Error('ログインしていません'); if (SES.expires_at - Date.now() < 60e3) await refresh(); return SES.access_token; }
+async function req(url, opt = {}, retry = true) {
+  const h = { apikey: CFG.key, Authorization: 'Bearer ' + await token(), ...(opt.headers || {}) };
+  const r = await fetch(url, { ...opt, headers: h });
+  if (r.status === 401 && retry) { await refresh(); return req(url, opt, false); }
+  if (!r.ok) throw new Error(ja(await errText(r)));
+  return r;
+}
+const rest = async (method, path, body, prefer) => { const r = await req(CFG.url + '/rest/v1/' + path, { method, headers: { 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined }); const t = await r.text(); if (!t.trim()) return null; try { return JSON.parse(t); } catch (e) { return null; } };
+
+/* ---------- 状態 ---------- */
+let ME = null, MEMBERS = [], ROOMS = [], CUR = null;
+const MSGS = {};          // room_id → [message]（id の小さい順）
+const DONE = {};          // room_id → これより古いものはない
+const UNREAD = {};
+const seenKey = () => 'chatSeen:' + CFG.url + ':' + (SES ? SES.user.id : '');
+let SEEN = {};
+const saveSeen = () => { try { localStorage.setItem(seenKey(), JSON.stringify(SEEN)); } catch (e) { } };
+
+/* ---------- 画面：ログイン ---------- */
+let signup = false;
+function showAuth(msg) {
+  $('auth').hidden = false; $('pending').hidden = true; $('aErr').textContent = msg || '';
+  $('cUrl').value = CFG.url; $('cKey').value = CFG.key; setTimeout(() => $('aEmail').focus(), 50);
+}
+$('aMode').onclick = () => { signup = !signup; $('aNameRow').hidden = !signup; $('aTitle').textContent = signup ? 'アカウントを作る' : 'Chat にログイン'; $('aGo').textContent = signup ? 'アカウントを作る' : 'ログイン'; $('aMode').textContent = signup ? 'アカウントがある人：ログイン' : 'はじめての人：アカウントを作る'; $('aPw').autocomplete = signup ? 'new-password' : 'current-password'; $('aErr').textContent = ''; };
+$('aGo').onclick = async () => {
+  const email = $('aEmail').value.trim(), pw = $('aPw').value, name = $('aName').value.trim();
+  if (!email || !pw) { $('aErr').textContent = 'メールアドレスとパスワードを入れてください'; return; }
+  if (signup && pw.length < 8) { $('aErr').textContent = 'パスワードは 8 文字以上にしてください'; return; }
+  $('aGo').disabled = true; $('aErr').textContent = '';
+  try {
+    if (signup) {
+      const j = await authPost('signup', { email, password: pw, data: { name } });
+      if (!j.access_token) { $('aErr').textContent = '確認のメールを送りました。メールのリンクを開いてから（開いた先のページが表示されなくても大丈夫です）、ここでログインしてください。'; $('aMode').click(); $('aEmail').value = email; return; }
+      saveSes(normSes(j));
+    } else saveSes(normSes(await authPost('token?grant_type=password', { email, password: pw })));
+    $('aPw').value = ''; $('auth').hidden = true; await start();
+  } catch (e) { $('aErr').textContent = e.message; }
+  finally { $('aGo').disabled = false; }
+};
+$('aPw').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('aGo').click(); });
+$('cSave').onclick = () => { const u = $('cUrl').value.trim().replace(/\/+$/, ''), k = $('cKey').value.trim(); if (!/^https:\/\/.+/.test(u) || !k) { $('aErr').textContent = 'Project URL と鍵を入れてください'; return; } if (/^sb_secret_|service_role/.test(k)) { $('aErr').textContent = 'secret key は使えません。公開用の鍵（publishable / anon）を入れてください'; return; } CFG = { url: u, key: k }; localStorage.setItem('chatCfg', JSON.stringify(CFG)); SES = loadSes(); toast('接続先を保存しました'); };
+async function logout() {
+  try { await fetch(CFG.url + '/auth/v1/logout', { method: 'POST', headers: { apikey: CFG.key, Authorization: 'Bearer ' + (SES && SES.access_token) } }); } catch (e) { }
+  rtClose(); saveSes(null); ME = null; ROOMS = []; CUR = null; for (const k in MSGS) delete MSGS[k];
+  $('rooms').innerHTML = ''; $('msgs').innerHTML = ''; $('online').innerHTML = ''; $('me').textContent = ''; $('bMembers').hidden = true; closeDlg(); showAuth();
+}
+$('pOut').onclick = logout; $('pRetry').onclick = () => start();
+
+/* ---------- はじめ ---------- */
+async function start() {
+  SES = loadSes(); if (!SES) { showAuth(); return; }
+  try {
+    MEMBERS = await rest('GET', 'members?select=*&order=name.asc');
+    ME = MEMBERS.find(m => m.email.toLowerCase() === SES.user.email.toLowerCase());
+    if (!ME || MEMBERS.length === 1 && !ME) throw 0;
+  } catch (e) {
+    if (e && e.message) { toast('つながりません：' + e.message, 5000); setConn('off', 'オフライン'); setTimeout(start, 15000); return; }
+    $('pEmail').textContent = SES.user.email; $('pending').hidden = false; return;
+  }
+  $('pending').hidden = true; $('auth').hidden = true;
+  $('me').textContent = (ME.name || SES.user.email) + (ME.is_admin ? '（管理者）' : ''); $('bMembers').hidden = false; renderOnline();
+  try { SEEN = JSON.parse(localStorage.getItem(seenKey()) || '{}'); } catch (e) { SEEN = {}; }
+  await loadRooms(); await rxCheck();
+  const last = localStorage.getItem('chatRoom:' + CFG.url); openRoom(ROOMS.find(r => r.id === last) ? last : ROOMS[0] && ROOMS[0].id);
+  rtConnect(); countUnread();
+}
+async function loadRooms() { ROOMS = await rest('GET', 'rooms?select=*&order=created_at.asc'); renderRooms(); }
+function renderRooms() {
+  $('roomSel').innerHTML = ROOMS.map(r => `<option value="${r.id}"${r.id === CUR ? ' selected' : ''}>#${H(r.name)}${UNREAD[r.id] ? `（${UNREAD[r.id]}）` : ''}</option>`).join('');
+  $('rooms').innerHTML = ROOMS.map(r => `<div class="room${r.id === CUR ? ' on' : ''}" data-id="${r.id}"><span>#</span><span class="nm">${H(r.name)}</span>${UNREAD[r.id] ? `<span class="badge">${UNREAD[r.id] > 99 ? '99+' : UNREAD[r.id]}</span>` : ''}</div>`).join('') || '<div class="note" style="padding:4px 8px">部屋がありません</div>';
+}
+$('bRoom2').onclick = () => $('bRoom').click();
+$('roomSel').onchange = () => openRoom($('roomSel').value);
+$('rooms').addEventListener('click', e => { const d = e.target.closest('[data-id]'); if (d) openRoom(d.dataset.id); });
+$('rooms').addEventListener('contextmenu', e => { const d = e.target.closest('[data-id]'); if (!d || !ME || !ME.is_admin) return; e.preventDefault(); delRoom(d.dataset.id); });
+$('bRoom').onclick = async () => {
+  const n = (prompt('新しい部屋の名前（例：XPS 測定、輪講）') || '').trim(); if (!n) return;
+  try { const [r] = await rest('POST', 'rooms', { name: n }, 'return=representation'); if (!ROOMS.some(x => x.id === r.id)) ROOMS.push(r); renderRooms(); openRoom(r.id); }
+  catch (e) { toast(/duplicate|unique/.test(e.message) ? '同じ名前の部屋があります' : '作れませんでした：' + e.message, 4000); }
+};
+async function delRoom(id) {
+  const r = ROOMS.find(x => x.id === id); if (!r) return;
+  if (!confirm(`部屋「${r.name}」を削除しますか？ 中のメッセージもすべて消え、元に戻せません。（添付ファイルは保存場所に残ります）`)) return;
+  try { await rest('DELETE', 'rooms?id=eq.' + id); ROOMS = ROOMS.filter(x => x.id !== id); if (CUR === id) openRoom(ROOMS[0] && ROOMS[0].id); renderRooms(); } catch (e) { toast('削除できませんでした：' + e.message, 4000); }
+}
+async function countUnread() {
+  for (const r of ROOMS) {
+    if (r.id === CUR) continue;
+    try { const res = await req(CFG.url + `/rest/v1/messages?select=id&room_id=eq.${r.id}&id=gt.${SEEN[r.id] || 0}&user_id=neq.${SES.user.id}`, { headers: { Prefer: 'count=exact', Range: '0-0' } }); const m = (res.headers.get('content-range') || '').match(/\/(\d+)/); UNREAD[r.id] = m ? +m[1] : 0; } catch (e) { }
+  }
+  renderRooms(); flagTab();
+}
+
+/* ---------- メッセージ ---------- */
+async function openRoom(id) {
+  if (!id) { CUR = null; $('rname').textContent = ''; $('msgs').innerHTML = '<div class="empty">部屋を作ってください（左の ＋）</div>'; return; }
+  CUR = id; localStorage.setItem('chatRoom:' + CFG.url, id); UNREAD[id] = 0; renderRooms(); flagTab(); renderTyping(); onTypingInput();
+  const r = ROOMS.find(x => x.id === id); $('rname').textContent = '# ' + (r ? r.name : '');
+  if (!MSGS[id]) { $('msgs').innerHTML = '<div class="empty">読み込んでいます…</div>'; await loadOlder(id); }
+  renderMsgs(true); markSeen(); $('inp').focus();
+}
+async function loadOlder(id) {
+  const L = MSGS[id] || (MSGS[id] = []), min = L.length ? L[0].id : null;
+  const got = await rest('GET', `messages?select=*&room_id=eq.${id}${min ? '&id=lt.' + min : ''}&order=id.desc&limit=80`);
+  if (got.length < 80) DONE[id] = true;
+  await rxLoad(got.map(m => m.id));
+  MSGS[id] = got.reverse().concat(L);
+}
+function markSeen() { const L = MSGS[CUR]; if (!L || !L.length) return; const top = L[L.length - 1].id; if ((SEEN[CUR] || 0) < top) { SEEN[CUR] = top; saveSeen(); } }
+const COLORS = ['#1769aa', '#d9480f', '#2b8a3e', '#7048e8', '#c2255c', '#0c8599', '#e67700', '#5c677d', '#9c36b5', '#087f5b'];
+const colOf = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+const fmtT = d => d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+const fmtD = d => d.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+const linkify = s => H(s).replace(/https?:\/\/[^\s<>"）」]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const isImg = m => /^image\/(png|jpe?g|gif|webp|svg\+xml)$/.test(m.mime || '');
+const sheetable = n => /\.(xlsx|xlsm|csv|tsv)$/i.test(n || '');
+const graphable = n => /\.(txt|dat|csv|xy)$/i.test(n || '');
+function msgHTML(m, prev) {
+  const d = new Date(m.created_at), mine = SES && m.user_id === SES.user.id;
+  const cont = prev && prev.user_id === m.user_id && (d - new Date(prev.created_at)) < 5 * 60e3 && new Date(prev.created_at).toDateString() === d.toDateString();
+  let att = '';
+  if (m.file_path) {
+    if (isImg(m)) att = `<div class="att"><img data-img="${H(m.file_path)}" alt="${H(m.file_name)}" title="${H(m.file_name)}（クリックで大きく）"></div>`;
+    else att = `<div class="att"><div class="file"><span class="ic">${/\.pdf$/i.test(m.file_name) ? '📕' : sheetable(m.file_name) ? '📊' : '📄'}</span><div style="min-width:0"><div class="fn" title="${H(m.file_name)}">${H(m.file_name)}</div><div class="note">${fmtSize(m.file_size || 0)}</div></div>
+      <button class="sm" data-dl="${m.id}">保存</button>${sheetable(m.file_name) && HOST() && HOST().igoruOpenInSheet ? `<button class="sm" data-sheet="${m.id}">表計算で開く</button>` : ''}${graphable(m.file_name) && HOST() && HOST().igoruSendToGraph ? `<button class="sm" data-graph="${m.id}">Graph で開く</button>` : ''}</div></div>`;
+  }
+  const acts = `<div class="acts">${RX_OK ? `<button data-rxadd="${m.id}" title="いいね（リアクション）を付ける">☺︎ いいね</button>` : ''}${mine && !m.file_path ? `<button data-edit="${m.id}">編集</button>` : ''}${mine || (ME && ME.is_admin) ? `<button data-del="${m.id}">削除</button>` : ''}<button data-quote="${m.id}">引用</button></div>`;
+  return `<div class="msg${cont ? ' cont' : ''}${mine ? ' mine' : ''}" data-m="${m.id}"><div class="av" style="background:${colOf(m.user_id)}">${H((m.name || '?').trim()[0] || '?')}</div><div class="ct" style="min-width:0">${cont ? `<span class="tm">${fmtT(d)}</span>` : `<div class="hd"><b>${H(m.name || '（名前なし）')}</b><span>${fmtT(d)}</span></div>`}${m.body ? `<div class="body">${linkify(m.body)}${m.edited_at ? '<span class="edited">（編集済み）</span>' : ''}</div>` : ''}${att}${rxHTML(m)}</div>${acts}</div>`;
+}
+function renderMsgs(toBottom) {
+  const box = $('msgs'), L = MSGS[CUR] || [], atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60, oldH = box.scrollHeight, oldT = box.scrollTop;
+  let s = DONE[CUR] ? (L.length ? '<div class="more note">ここが最初です</div>' : '') : '<div class="more"><button class="sm" id="bMore">前のメッセージを読む</button></div>';
+  let day = '';
+  L.forEach((m, i) => { const d = new Date(m.created_at).toDateString(); if (d !== day) { day = d; s += `<div class="day">${fmtD(new Date(m.created_at))}</div>`; } s += msgHTML(m, i && new Date(L[i - 1].created_at).toDateString() === d ? L[i - 1] : null); });
+  if (!L.length) s += '<div class="empty">まだメッセージがありません。最初のひとことをどうぞ。</div>';
+  box.innerHTML = s; loadImgs();
+  if (toBottom === true || (toBottom !== 'keep' && atBottom)) box.scrollTop = box.scrollHeight; else if (toBottom === 'keep') box.scrollTop = box.scrollHeight - oldH + oldT; else box.scrollTop = oldT;
+  const mb = $('bMore'); if (mb) mb.onclick = async () => { mb.disabled = true; await loadOlder(CUR); renderMsgs('keep'); };
+}
+/* ---------- いいね（リアクション） ----------
+   reactions テーブル（reactions.sql）があるときだけ使う。ないときは何も出さない（今までどおり動く） */
+const RXS = [['👍', 'いいね'], ['👎', 'よくない'], ['❤️', 'すてき'], ['😂', '笑'], ['🎉', 'おめでとう'], ['😮', 'びっくり'], ['😠', '怒り'], ['🙏', 'ありがとう'], ['👀', '見ました'], ['✅', '了解']];
+const RXL = Object.fromEntries(RXS);
+const RX = {};          // message_id → [{ user_id, emoji, name }]
+let RX_OK = false;
+const RX_SQL = "-- ============================================================\n-- イゴ〜る チャット：「いいね」（リアクション）の準備\n-- Supabase の SQL Editor に全部貼って Run（1 回だけ。何度実行しても同じ結果）\n-- 先に setup.sql を実行してあることが前提です。データは消しません。\n-- ============================================================\n\ncreate table if not exists public.reactions (\n  message_id bigint not null references public.messages(id) on delete cascade,\n  user_id    uuid   not null default auth.uid(),\n  emoji      text   not null check (char_length(emoji) between 1 and 16),\n  name       text   not null default '',\n  created_at timestamptz not null default now(),\n  primary key (message_id, user_id, emoji)\n);\n\n-- 付けた人と名前は、ログインしている人と名簿から入れる（なりすまし防止）\ncreate or replace function public.reactions_fill() returns trigger\nlanguage plpgsql security definer set search_path = '' as $$\nbegin\n  new.user_id := auth.uid();\n  new.name := coalesce((select m.name from public.members m where lower(m.email) = lower(coalesce(auth.jwt() ->> 'email', ''))), '');\n  new.created_at := now();\n  return new;\nend $$;\ndrop trigger if exists reactions_fill on public.reactions;\ncreate trigger reactions_fill before insert on public.reactions for each row execute function public.reactions_fill();\n\n-- 行ごとの権限：名簿の人だけ見られる。付ける・外すのは自分の分だけ\nalter table public.reactions enable row level security;\ndrop policy if exists \"reactions read\"   on public.reactions;\ndrop policy if exists \"reactions add\"    on public.reactions;\ndrop policy if exists \"reactions delete\" on public.reactions;\ncreate policy \"reactions read\"   on public.reactions for select to authenticated using (public.is_member());\ncreate policy \"reactions add\"    on public.reactions for insert to authenticated with check (public.is_member() and user_id = auth.uid());\ncreate policy \"reactions delete\" on public.reactions for delete to authenticated using (user_id = auth.uid());\n\nrevoke all on public.reactions from anon;\ngrant select, insert, delete on public.reactions to authenticated;\n\n-- すぐ届ける（リアルタイム）\ndo $$ begin\n  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'reactions') then\n    alter publication supabase_realtime add table public.reactions;\n  end if;\nend $$;\n";
+async function rxCheck() { try { await rest('GET', 'reactions?select=message_id&limit=1'); RX_OK = true; } catch (e) { RX_OK = false; } return RX_OK; }
+async function rxLoad(ids) {
+  if (!RX_OK || !ids.length) return;
+  ids = [...new Set(ids)];
+  for (let i = 0; i < ids.length; i += 150) {
+    const part = ids.slice(i, i + 150);
+    try {
+      const got = await rest('GET', `reactions?select=message_id,user_id,emoji,name&message_id=in.(${part.join(',')})&order=created_at.asc`);
+      part.forEach(id => RX[id] = []);
+      (got || []).forEach(r => RX[r.message_id].push(r));
+    } catch (e) { }
+  }
+}
+function rxHTML(m) {
+  const L = RX_OK && RX[m.id]; if (!L || !L.length) return '';
+  const by = new Map();
+  for (const [e] of RXS) if (L.some(r => r.emoji === e)) by.set(e, []);
+  for (const r of L) { if (!by.has(r.emoji)) by.set(r.emoji, []); by.get(r.emoji).push(r); }
+  const me = SES && SES.user.id;
+  return `<div class="rxs">${[...by].filter(([, rs]) => rs.length).map(([e, rs]) => `<button class="rx${rs.some(r => r.user_id === me) ? ' me' : ''}" data-rx="${m.id}" data-e="${H(e)}" title="${H(RXL[e] || e)}：${H(rs.map(r => (r.user_id === me ? '自分' : r.name || '?')).join('、'))}">${e}<span>${rs.length}</span></button>`).join('')}<button class="rx add" data-rxadd="${m.id}" title="いいねを付ける">＋</button></div>`;
+}
+function rxRender(mid) {
+  const el = document.querySelector(`#msgs .msg[data-m="${mid}"] .ct`), m = findMsg(mid); if (!el || !m) return;
+  const box = $('msgs'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  const old = el.querySelector('.rxs'), h = rxHTML(m);
+  if (old) { if (h) old.outerHTML = h; else old.remove(); } else if (h) el.insertAdjacentHTML('beforeend', h);
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+async function rxToggle(mid, e) {
+  if (!RX_OK || !SES) return; hideRxPick();
+  const L = RX[mid] || (RX[mid] = []), me = SES.user.id, i = L.findIndex(r => r.user_id === me && r.emoji === e);
+  if (i >= 0) {
+    const [was] = L.splice(i, 1); rxRender(mid);
+    try { await rest('DELETE', `reactions?message_id=eq.${mid}&user_id=eq.${me}&emoji=eq.${encodeURIComponent(e)}`); }
+    catch (er) { L.push(was); rxRender(mid); toast('外せませんでした：' + er.message); }
+  } else {
+    L.push({ message_id: mid, user_id: me, emoji: e, name: ME.name || SES.user.email.split('@')[0] }); rxRender(mid);
+    try { await rest('POST', 'reactions', { message_id: mid, emoji: e }, 'return=minimal'); }
+    catch (er) { if (!/duplicate|23505/i.test(er.message)) { const k = L.findIndex(r => r.user_id === me && r.emoji === e); if (k >= 0) L.splice(k, 1); rxRender(mid); toast('付けられませんでした：' + er.message); } }
+  }
+}
+function rxRT(type, rec, old) {
+  if (type === 'INSERT' && rec) {
+    if (!findMsgAny(rec.message_id)) return;
+    const L = RX[rec.message_id] || (RX[rec.message_id] = []);
+    const k = L.findIndex(r => r.user_id === rec.user_id && r.emoji === rec.emoji);
+    if (k >= 0) L[k] = rec; else L.push(rec);
+    rxRender(rec.message_id);
+  } else if (type === 'DELETE' && old && old.message_id) {
+    const L = RX[old.message_id]; if (!L) return;
+    const k = L.findIndex(r => r.user_id === old.user_id && r.emoji === old.emoji); if (k >= 0) { L.splice(k, 1); rxRender(old.message_id); }
+  }
+}
+const findMsgAny = id => { for (const k in MSGS) { const m = MSGS[k].find(x => x.id === +id); if (m) return m; } return null; };
+function rxPicker(mid, at) {
+  const p = $('rxPick'); if (!p.hidden && +p.dataset.m === mid) return hideRxPick();
+  const me = SES && SES.user.id, L = RX[mid] || [];
+  p.dataset.m = mid;
+  p.innerHTML = RXS.map(([e, n]) => `<button data-pe="${e}" title="${n}"${L.some(r => r.user_id === me && r.emoji === e) ? ' class="me"' : ''}>${e}</button>`).join('');
+  p.hidden = false;
+  const r = at.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight;
+  p.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.right - w)) + 'px';
+  p.style.top = (r.top - h - 6 > 4 ? r.top - h - 6 : r.bottom + 6) + 'px';
+}
+function hideRxPick() { $('rxPick').hidden = true; }
+$('rxPick').addEventListener('click', e => { const b = e.target.closest('[data-pe]'); if (b) rxToggle(+$('rxPick').dataset.m, b.dataset.pe); });
+document.addEventListener('mousedown', e => { if (!$('rxPick').hidden && !e.target.closest('#rxPick,[data-rxadd]')) hideRxPick(); });
+$('msgs').addEventListener('scroll', hideRxPick, { passive: true });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideRxPick(); });
+
+/* ---------- 添付ファイル ---------- */
+const BLOBS = new Map();
+async function getBlob(path) {
+  if (BLOBS.has(path)) return BLOBS.get(path);
+  const p = req(CFG.url + '/storage/v1/object/authenticated/chat/' + path.split('/').map(encodeURIComponent).join('/')).then(r => r.blob());
+  BLOBS.set(path, p); p.catch(() => BLOBS.delete(path)); return p;
+}
+function loadImgs() { document.querySelectorAll('img[data-img]:not([src])').forEach(async im => { try { const b = await getBlob(im.dataset.img); im.src = URL.createObjectURL(b); im.onload = () => { const box = $('msgs'); if (box.scrollHeight - box.scrollTop - box.clientHeight < im.height + 80) box.scrollTop = box.scrollHeight; }; } catch (e) { im.alt = '（画像を読めません）'; } }); }
+const findMsg = id => (MSGS[CUR] || []).find(m => m.id === +id);
+async function saveAs(blob, name) {
+  try { const W = window.top.showSaveFilePicker ? window.top : window; if (W.showSaveFilePicker) { const h = await W.showSaveFilePicker({ suggestedName: name }); const w = await h.createWritable(); await w.write(blob); await w.close(); toast('保存しました：' + h.name); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+$('msgs').addEventListener('click', async e => {
+  const t = e.target, m = id => findMsg(id);
+  const rb = t.closest('[data-rx],[data-rxadd]');
+  if (rb) { if (rb.dataset.rxadd) rxPicker(+rb.dataset.rxadd, rb); else rxToggle(+rb.dataset.rx, rb.dataset.e); return; }
+  if (t.matches('img[data-img]') && t.src) { $('vImg').src = t.src; $('viewer').hidden = false; return; }
+  if (t.dataset.dl) { const x = m(t.dataset.dl); try { saveAs(await getBlob(x.file_path), x.file_name); } catch (er) { toast('読めませんでした：' + er.message); } return; }
+  if (t.dataset.sheet) { const x = m(t.dataset.sheet); try { const b = await getBlob(x.file_path); const h = HOST(); if (!h) { toast('イゴ〜るの画面が閉じています'); return; } const r = await h.igoruOpenInSheet({ name: x.file_name, blob: b }); try { h.focus(); } catch (er) { } if (r && r.ok === false) toast(r.msg); } catch (er) { toast('開けませんでした：' + er.message); } return; }
+  if (t.dataset.graph) { const x = m(t.dataset.graph); try { const b = await getBlob(x.file_path); const h = HOST(); if (!h) { toast('イゴ〜るの画面が閉じています'); return; } const r = await h.igoruSendToGraph([{ name: x.file_name, text: await b.text() }]); try { h.focus(); } catch (er) { } if (r && r.ok === false) toast(r.msg); } catch (er) { toast('開けませんでした：' + er.message); } return; }
+  if (t.dataset.del) { const x = m(t.dataset.del); if (!confirm('このメッセージを削除しますか？' + (x.file_path ? '（添付ファイルも消えます）' : '') + ' 元に戻せません。')) return;
+    try { await rest('DELETE', 'messages?id=eq.' + x.id); if (x.file_path) { try { await req(CFG.url + '/storage/v1/object/chat/' + x.file_path, { method: 'DELETE' }); } catch (er) { } } removeMsg(x.room_id, x.id); } catch (er) { toast('削除できませんでした：' + er.message); } return; }
+  if (t.dataset.edit) { const x = m(t.dataset.edit); const v = prompt('メッセージを直す', x.body); if (v == null || v === x.body) return; try { const [y] = await rest('PATCH', 'messages?id=eq.' + x.id, { body: v }, 'return=representation'); upsertMsg(y); } catch (er) { toast('直せませんでした：' + er.message); } return; }
+  if (t.dataset.quote) { const x = m(t.dataset.quote); const q = (x.body || x.file_name || '').split('\n').slice(0, 3).map(l => '> ' + l).join('\n'); $('inp').value = `${q}\n（${x.name}）\n` + $('inp').value; autosize(); $('inp').focus(); }
+});
+$('viewer').onclick = () => { $('viewer').hidden = true; };
+function upsertMsg(m) {
+  const L = MSGS[m.room_id]; if (!L) return false;
+  const i = L.findIndex(x => x.id === m.id); if (i >= 0) { L[i] = m; } else { if (L.length && m.id < L[L.length - 1].id) { L.push(m); L.sort((a, b) => a.id - b.id); } else L.push(m); }
+  if (m.room_id === CUR) { renderMsgs(); if (!document.hidden) markSeen(); }
+  return i < 0;
+}
+function removeMsg(room, id) { const L = MSGS[room]; if (!L) return; const i = L.findIndex(x => x.id === id); if (i >= 0) { L.splice(i, 1); if (room === CUR) renderMsgs(); } }
+
+/* ---------- 送る ---------- */
+let STAGED = [];
+function stage(files) {
+  for (const f of files) { if (f.size > MAXF) { toast(`「${f.name}」は大きすぎます（50 MB まで）`, 4000); continue; } STAGED.push(f); }
+  renderStaged();
+}
+function renderStaged() {
+  $('staged').innerHTML = STAGED.map((f, i) => `<span class="chip">${/^image\//.test(f.type) ? `<img src="${URL.createObjectURL(f)}">` : '📄'}<span title="${H(f.name)}">${H(f.name)}</span><span class="note">${fmtSize(f.size)}</span><button class="sm link" data-un="${i}" title="外す">×</button></span>`).join('');
+}
+$('staged').addEventListener('click', e => { const b = e.target.closest('[data-un]'); if (b) { STAGED.splice(+b.dataset.un, 1); renderStaged(); } });
+$('bAttach').onclick = () => $('fileIn').click();
+$('fileIn').onchange = () => { stage([...$('fileIn').files]); $('fileIn').value = ''; $('inp').focus(); };
+$('inp').addEventListener('paste', e => { const fs = [...(e.clipboardData.files || [])]; if (fs.length) { e.preventDefault(); stage(fs.map((f, i) => f.name && f.name !== 'image.png' ? f : new File([f], `画像_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}${i ? '_' + i : ''}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, { type: f.type }))); } });
+let dragN = 0;
+$('center').addEventListener('dragenter', e => { if ([...e.dataTransfer.types].includes('Files')) { dragN++; $('drop').hidden = false; e.preventDefault(); } });
+$('center').addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+$('center').addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('drop').hidden = true; } });
+$('center').addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('drop').hidden = true; stage([...e.dataTransfer.files]); });
+function autosize() { const t = $('inp'); t.style.height = 'auto'; t.style.height = Math.min(200, t.scrollHeight + 2) + 'px'; }
+$('inp').addEventListener('input', autosize);
+$('inp').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendNow(); } });
+$('bSend').onclick = sendNow;
+let sending = false;
+async function sendNow() {
+  if (sending || !CUR || !ME) return; const text = $('inp').value.replace(/\s+$/, ''); if (!text.trim() && !STAGED.length) return;
+  sending = true; $('bSend').disabled = true;
+  const files = STAGED.slice(), room = CUR;
+  try {
+    if (!files.length) { const [m] = await rest('POST', 'messages', { room_id: room, body: text }, 'return=representation'); upsertMsg(m); }
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i], ext = (f.name.match(/\.([A-Za-z0-9]{1,8})$/) || ['', 'bin'])[1].toLowerCase();
+      const path = `${room}/${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}.${ext}`;
+      $('bSend').textContent = `送信中 ${i + 1}/${files.length}`;
+      await req(CFG.url + '/storage/v1/object/chat/' + path, { method: 'POST', headers: { 'Content-Type': f.type || 'application/octet-stream', 'x-upsert': 'false' }, body: f });
+      const [m] = await rest('POST', 'messages', { room_id: room, body: i === 0 ? text : '', file_path: path, file_name: f.name, file_size: f.size, mime: f.type || 'application/octet-stream' }, 'return=representation');
+      BLOBS.set(path, Promise.resolve(f)); upsertMsg(m); STAGED.splice(STAGED.indexOf(f), 1); renderStaged();
+    }
+    $('inp').value = ''; autosize(); STAGED = []; renderStaged(); markSeen(); stopTyping();
+  } catch (e) { toast('送れませんでした：' + e.message, 5000); }
+  finally { sending = false; $('bSend').disabled = false; $('bSend').textContent = '送信'; }
+}
+
+/* ---------- リアルタイム ---------- */
+let WS = null, wref = 0, jref = null, hb = null, wantRT = false, backoff = 1000;
+const TOPIC = 'realtime:igoru-chat';
+const setConn = (c, t) => { $('conn').className = c; $('connT').textContent = t; $('conn').title = 'リアルタイム接続：' + t; };
+function wsSend(topic, event, payload, join) { if (WS && WS.readyState === 1) WS.send(JSON.stringify({ topic, event, payload, ref: String(++wref), join_ref: join || undefined })); }
+function rtConnect() {
+  wantRT = true; if (WS && WS.readyState <= 1) return;
+  setConn('', '接続しています…');
+  WS = new WebSocket(CFG.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(CFG.key) + '&vsn=1.0.0');
+  WS.onopen = async () => {
+    jref = String(++wref);
+    WS.send(JSON.stringify({ topic: TOPIC, event: 'phx_join', ref: jref, join_ref: jref, payload: { config: { broadcast: { self: false }, presence: { key: SES.user.id }, postgres_changes: [{ event: '*', schema: 'public', table: 'messages' }, { event: '*', schema: 'public', table: 'rooms' }].concat(RX_OK ? [{ event: '*', schema: 'public', table: 'reactions' }] : []), private: false }, access_token: await token() } }));
+    clearInterval(hb); hb = setInterval(() => wsSend('phoenix', 'heartbeat', {}), 25000);
+  };
+  WS.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } onRT(m); };
+  WS.onclose = () => { clearInterval(hb); if (!wantRT) return; setConn('off', 'オフライン（つなぎ直しています）'); setTimeout(() => { if (wantRT) rtConnect(); }, backoff); backoff = Math.min(30000, backoff * 2); };
+}
+function rtClose() { wantRT = false; clearInterval(hb); try { WS && WS.close(); } catch (e) { } WS = null; setConn('', '未接続'); }
+function rtToken() { if (WS && WS.readyState === 1 && jref && SES) wsSend(TOPIC, 'access_token', { access_token: SES.access_token }, jref); }
+let PRES = {};
+function onRT(m) {
+  if (m.event === 'phx_reply' && m.ref === jref) {
+    if (m.payload.status === 'ok') { setConn('on', 'つながっています'); backoff = 1000; trackPres(); resync(); }
+    else { setConn('off', 'つながりません'); console.warn('realtime', m.payload); }
+    return;
+  }
+  if (m.event === 'system' && m.payload && m.payload.status === 'error') { console.warn('realtime', m.payload); if (/token/i.test(m.payload.message || '')) refresh().catch(() => { }); return; }
+  if (m.event === 'postgres_changes') {
+    const d = m.payload.data || {}, rec = d.record, old = d.old_record;
+    if (d.table === 'messages') {
+      if (d.type === 'INSERT' && rec && TYPING[rec.user_id]) { delete TYPING[rec.user_id]; renderTyping(); }
+      if (d.type === 'INSERT' && rec) { const isNew = upsertMsg(rec) !== false && !(MSGS[rec.room_id]); if (rec.user_id !== SES.user.id && (rec.room_id !== CUR || document.hidden || hiddenTab())) { if (!MSGS[rec.room_id] || isNew !== undefined) { UNREAD[rec.room_id] = (UNREAD[rec.room_id] || 0) + (rec.room_id === CUR && !hiddenTab() && !document.hidden ? 0 : 1); renderRooms(); flagTab(true); ding(); } } }
+      else if (d.type === 'UPDATE' && rec) upsertMsg(rec);
+      else if (d.type === 'DELETE' && old) { for (const r in MSGS) removeMsg(r, old.id); }
+    } else if (d.table === 'reactions') { rxRT(d.type, rec, old);
+    } else if (d.table === 'rooms') {
+      if (d.type === 'INSERT' && rec && !ROOMS.some(r => r.id === rec.id)) { ROOMS.push(rec); renderRooms(); }
+      else if (d.type === 'DELETE' && old) { ROOMS = ROOMS.filter(r => r.id !== old.id); if (CUR === old.id) openRoom(ROOMS[0] && ROOMS[0].id); renderRooms(); }
+    }
+    return;
+  }
+  if (m.event === 'broadcast' && m.payload && m.payload.event === 'typing') { gotTyping(m.payload.payload); return; }
+  if (m.event === 'presence_state') { PRES = {}; for (const k in m.payload) PRES[k] = m.payload[k].metas; renderOnline(); return; }
+  if (m.event === 'presence_diff') {   // 同じ人が窓を二つ開いていても崩れないよう、phx_ref ごとに出し入れする
+    const { joins = {}, leaves = {} } = m.payload;
+    for (const k in joins) PRES[k] = (PRES[k] || []).filter(x => !joins[k].metas.some(y => y.phx_ref === x.phx_ref)).concat(joins[k].metas);
+    for (const k in leaves) { const L = (PRES[k] || []).filter(x => !leaves[k].metas.some(y => y.phx_ref === x.phx_ref)); if (L.length) PRES[k] = L; else delete PRES[k]; }
+    renderOnline();
+  }
+}
+/* ---------- 入力中の表示 ---------- */
+// 打っているあいだ、同じ部屋の人に「入力中」の合図だけを送る（文字の中身は送らない。データベースにも残らない）
+const typingOn = () => { try { return localStorage.getItem('chatTypingOn') !== '0'; } catch (e) { return true; } };
+const TYPING = {};          // user_id → { name, room, until }
+let typingSent = 0, typingRoom = null;
+function sendTyping(stop) {
+  if (!WS || WS.readyState !== 1 || !jref || !SES || !ME) return;
+  wsSend(TOPIC, 'broadcast', { type: 'broadcast', event: 'typing', payload: { uid: SES.user.id, name: ME.name || SES.user.email.split('@')[0], room: stop ? typingRoom : CUR, stop: stop ? 1 : 0 } }, jref);
+}
+function onTypingInput() {
+  if (awayOn() && $('inp').value.trim()) setAway(false);   // 不在にしていても、打ち始めたら在席に戻す
+  if (!CUR || !typingOn()) return;
+  const has = !!$('inp').value.trim();
+  if (!has) { if (typingSent) { sendTyping(true); typingSent = 0; } return; }
+  if (typingRoom !== CUR) { if (typingSent && typingRoom) sendTyping(true); typingSent = 0; }
+  if (Date.now() - typingSent > 2500) { typingRoom = CUR; typingSent = Date.now(); sendTyping(false); }
+}
+function stopTyping() { if (typingSent) { sendTyping(true); typingSent = 0; } }
+function gotTyping(p) {
+  if (!p || !p.uid || (SES && p.uid === SES.user.id)) return;
+  if (p.stop) delete TYPING[p.uid]; else TYPING[p.uid] = { name: String(p.name || '?').slice(0, 40), room: p.room, until: Date.now() + 5000 };
+  renderTyping();
+}
+function renderTyping() {
+  const now = Date.now();
+  for (const k in TYPING) if (TYPING[k].until < now) delete TYPING[k];
+  const names = Object.values(TYPING).filter(t => t.room === CUR).map(t => t.name);
+  const el = $('typing');
+  if (!names.length) { el.hidden = true; return; }
+  $('typingT').textContent = (names.length > 3 ? '何人かが' : names.map(n => n + 'さん').join('、') + 'が') + '入力中';
+  el.hidden = false;
+}
+setInterval(renderTyping, 1000);
+$('inp').addEventListener('input', onTypingInput);
+/* ---------- 通知（青い鳥・通知音） ---------- */
+// 見ていないとき（別の部屋・別のウィンドウ）にほかの人の投稿が来たら知らせる。
+// Mac：画面の右上に青い鳥が「ピピピ」と鳴きながら飛ぶ（補助プログラム v1.6 以降）。Windows など：通知音。設定で切り替え・オフ
+const IS_MAC = (() => { try { const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''; return /mac/i.test(p) && !(navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
+const HELPER = 'http://127.0.0.1:27180';
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const notifyOn = () => { const v = ls('chatNotifyOn'); return v != null ? v !== '0' : ls('chatSound') !== 'off'; };
+const notifyKind = () => { const v = ls('chatNotifyKind'); return IS_MAC && (v === 'bird' || v == null) ? 'bird' : 'sound'; };   // Mac は青い鳥、ほかは通知音がはじめの設定
+let AC = null, ACW = null, lastDing = 0, lastBird = 0;
+function audioCtx() {
+  // イゴ〜る の画面（タブを押した側）で鳴らす：一度クリックしてあるので、ブラウザの自動再生の制限にかかりにくい
+  let W = window; try { const h = HOST(); if (h && h.AudioContext) W = h; } catch (e) { }
+  if (AC && ACW === W && AC.state !== 'closed') return AC;
+  try { AC = new (W.AudioContext || W.webkitAudioContext)(); ACW = W; } catch (e) { AC = null; ACW = null; }
+  return AC;
+}
+function playAudio(fn) { const a = audioCtx(); if (!a) return; if (a.state === 'suspended') a.resume().then(() => fn(a), () => { }); else fn(a); }
+// ただの通知音（ポーン）
+const beep = () => playAudio(a => {
+  const t = a.currentTime + 0.02;
+  [[880, 0], [1320, 0.13]].forEach(([f, d]) => {
+    const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.2, t + d + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.4);
+    o.connect(g); g.connect(a.destination); o.start(t + d); o.stop(t + d + 0.45);
+  });
+});
+// 小鳥の「ピピピ」
+const chirp = () => playAudio(a => {
+  const t0 = a.currentTime + 0.02;
+  [0, 0.12, 0.24].forEach((d, i) => {
+    const t = t0 + d, o = a.createOscillator(), g = a.createGain(), f0 = 3000 + i * 120;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * 1.45, t + 0.035); o.frequency.exponentialRampToValueAtTime(f0 * 1.15, t + 0.075);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.1);
+  });
+});
+async function helperBird() {
+  try { const r = await fetch(HELPER + '/status', { cache: 'no-store' }); const j = await r.json(); return (j.features || []).includes('bird') ? 'ok' : 'old'; } catch (e) { return 'none'; }
+}
+function flyBird() {
+  if (Date.now() - lastBird < 4800) return; lastBird = Date.now();
+  fetch(HELPER + '/bird', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => { });
+}
+function notify(force, kind) {
+  if (!force && (!notifyOn() || Date.now() - lastDing < 1500)) return;
+  lastDing = Date.now(); kind = kind || notifyKind();
+  if (kind === 'bird') { chirp(); flyBird(); } else beep();
+}
+const ding = notify;
+['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { const a = audioCtx(); if (a && a.state === 'suspended') a.resume().catch(() => { }); }, { passive: true }));
+/* ---------- 在席・不在 ---------- */
+// Chat を開いている人は「在席」、閉じている人は「不在」。開いたまま席を外すときは、自分で「不在」に切り替えられる
+const awayOn = () => { try { return localStorage.getItem('chatAway') === '1'; } catch (e) { return false; } };
+function trackPres() {
+  if (!WS || WS.readyState !== 1 || !jref || !SES || !ME) return;
+  wsSend(TOPIC, 'presence', { type: 'presence', event: 'track', payload: { name: ME.name || SES.user.email, email: SES.user.email.toLowerCase(), st: awayOn() ? 'away' : 'in', at: Date.now() } }, jref);
+}
+function setAway(v) { try { localStorage.setItem('chatAway', v ? '1' : '0'); } catch (e) { } trackPres(); renderOnline(); toast(v ? '「不在」にしました' : '「在席」にしました'); }
+function statusRows() {
+  const on = {};   // メールアドレス（古い版は名前）→ 'in' | 'away'
+  for (const k in PRES) { const ms = PRES[k] || [], m = ms[ms.length - 1]; if (!m) continue; const st = m.st === 'away' ? 'away' : 'in'; if (m.email) on[m.email] = st; if (m.name) on['n:' + m.name] = on['n:' + m.name] === 'in' ? 'in' : st; }
+  const meE = SES ? SES.user.email.toLowerCase() : '';
+  const rows = MEMBERS.map(m => {
+    const e = m.email.toLowerCase(), me = e === meE;
+    const st = me ? (awayOn() ? 'away' : 'in') : (on[e] || on['n:' + m.name] || 'off');
+    return { name: m.name || e.split('@')[0], me, in: st === 'in', why: st === 'away' ? 'Chat は開いていますが、席を外しています' : st === 'off' ? 'Chat を開いていません' : 'Chat を開いています' };
+  });
+  return rows.sort((a, b) => (b.in - a.in) || a.name.localeCompare(b.name, 'ja'));
+}
+const whoRow = r => `<div class="who ${r.in ? 'in' : 'out'}${r.me ? ' me' : ''}" title="${H(r.why)}${r.me ? '（クリックで切り替え）' : ''}"><i></i><span class="nm">${H(r.name)}${r.me ? '（自分）' : ''}</span><span class="st">${r.in ? '在席' : '不在'}</span></div>`;
+function renderOnline() {
+  const rows = statusRows(), ins = rows.filter(r => r.in), outs = rows.filter(r => !r.in);
+  $('online').innerHTML = rows.map(whoRow).join('') || '<div class="note" style="padding:2px 8px">—</div>';
+  $('online').querySelectorAll('.who.me').forEach(d => d.onclick = () => setAway(!awayOn()));
+  $('onlineLine').innerHTML = rows.length ? `<b>●</b> 在席 ${ins.length ? H(ins.map(r => r.name).join('、')) : '—'}　○ 不在 ${outs.length}人` : '';
+  const b = $('bSt'); if (ME) { b.hidden = false; b.className = 'sm' + (awayOn() ? ' out' : ''); b.innerHTML = '<i></i>' + (awayOn() ? '不在' : '在席'); }
+  if (!$('dlg').hidden && $('stList')) { $('stList').innerHTML = rows.map(whoRow).join(''); $('stList').querySelectorAll('.who.me').forEach(d => d.onclick = () => setAway(!awayOn())); }
+}
+$('bSt').onclick = () => setAway(!awayOn());
+$('onlineLine').onclick = () => {
+  dlg(`<h2>在席・不在</h2><div id="stList" style="display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto"></div>
+    <div class="note" style="margin-top:8px">Chat を開いている人が「在席」です。席を外すときは、右上の「在席」ボタン（または自分の行）を押すと「不在」になります。</div>
+    <div class="row" style="margin-top:10px"><span class="grow"></span><button id="stClose">閉じる</button></div>`);
+  $('stClose').onclick = closeDlg; renderOnline();
+};
+// つなぎ直したときに、そのあいだのメッセージを取りに行く
+async function resync() {
+  if (!CUR || !MSGS[CUR]) return; const L = MSGS[CUR], top = L.length ? L[L.length - 1].id : 0;
+  try { const got = await rest('GET', `messages?select=*&room_id=eq.${CUR}&id=gt.${top}&order=id.asc&limit=200`); await rxLoad(L.slice(-200).map(m => m.id).concat(got.map(m => m.id))); got.forEach(upsertMsg); renderMsgs(); } catch (e) { }
+  countUnread();
+}
+const hiddenTab = () => { if (POPUP) return !document.hasFocus(); try { return !!(window.frameElement && window.frameElement.hidden); } catch (e) { return false; } };
+function flagTab(on) {
+  const n = Object.values(UNREAD).reduce((a, b) => a + (b || 0), 0);
+  document.title = (n ? `(${n}) ` : '') + 'Chat';
+  try {
+    let tb = null;
+    if (POPUP) { const h = HOST(); tb = h && h.document.getElementById('tab-chat'); }
+    else { const f = window.frameElement; tb = f && parent.document.getElementById(f.id.replace(/^f-/, 'tab-')); }
+    if (!tb) return; if (on && hiddenTab()) tb.classList.add('hasNew'); else if (!n) tb.classList.remove('hasNew');
+  } catch (e) { }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && CUR) { UNREAD[CUR] = 0; markSeen(); renderRooms(); } });
+window.addEventListener('focus', () => { if (CUR && UNREAD[CUR]) { UNREAD[CUR] = 0; markSeen(); renderRooms(); } flagTab(); });
+
+/* ---------- メンバー・設定 ---------- */
+function dlg(html) { $('dlgBox').innerHTML = html; $('dlg').hidden = false; }
+function closeDlg() { $('dlg').hidden = true; }
+$('dlg').addEventListener('mousedown', e => { if (e.target === $('dlg')) closeDlg(); });
+async function showMembers() {
+  try { MEMBERS = await rest('GET', 'members?select=*&order=name.asc'); renderOnline(); } catch (e) { toast(e.message); return; }
+  const adm = ME && ME.is_admin;
+  dlg(`<h2>メンバー</h2><table class="t"><tr><th>名前</th><th>メールアドレス</th><th>管理者</th>${adm ? '<th></th>' : ''}</tr>
+    ${MEMBERS.map(m => `<tr><td>${adm ? `<input data-nm="${H(m.email)}" value="${H(m.name)}" style="width:110px">` : H(m.name)}</td><td style="word-break:break-all">${H(m.email)}</td><td style="text-align:center">${adm ? `<input type="checkbox" data-ad="${H(m.email)}"${m.is_admin ? ' checked' : ''}${m.email === ME.email ? ' disabled' : ''}>` : (m.is_admin ? '○' : '')}</td>${adm ? `<td>${m.email === ME.email ? '' : `<button class="sm" data-rm="${H(m.email)}">外す</button>`}</td>` : ''}</tr>`).join('')}</table>
+    ${adm ? `<h3 style="font-size:14px;margin:14px 0 6px">メンバーを加える</h3><div class="row"><input id="nmEmail" type="email" placeholder="メールアドレス" class="grow"><input id="nmName" placeholder="表示名" style="width:110px"><button class="primary" id="nmAdd">加える</button></div>
+      <div class="note" style="margin-top:6px">名簿に加えた人は、Chat の「アカウントを作る」から、同じメールアドレスで登録するとすぐ使えます。</div>` : '<div class="note" style="margin-top:8px">メンバーを加えるのは管理者です。</div>'}
+    <div class="err" id="mErr"></div><div class="row" style="margin-top:10px"><span class="grow"></span><button id="mClose">閉じる</button></div>`);
+  $('mClose').onclick = closeDlg;
+  if (!adm) return;
+  const box = $('dlgBox'), err = m => $('mErr').textContent = m;
+  $('nmAdd').onclick = async () => { const email = $('nmEmail').value.trim().toLowerCase(), name = $('nmName').value.trim(); if (!/^[^@\s]+@[^@\s]+$/.test(email)) return err('メールアドレスを入れてください'); try { await rest('POST', 'members', { email, name }, 'return=minimal'); showMembers(); } catch (e) { err(/duplicate/.test(e.message) ? 'もう名簿にあります' : e.message); } };
+  box.querySelectorAll('[data-nm]').forEach(i => i.onchange = async () => { try { await rest('PATCH', 'members?email=eq.' + encodeURIComponent(i.dataset.nm), { name: i.value.trim() }, 'return=minimal'); toast('名前を変えました（これから送るメッセージから反映）'); } catch (e) { err(e.message); } });
+  box.querySelectorAll('[data-ad]').forEach(i => i.onchange = async () => { try { await rest('PATCH', 'members?email=eq.' + encodeURIComponent(i.dataset.ad), { is_admin: i.checked }, 'return=minimal'); } catch (e) { err(e.message); i.checked = !i.checked; } });
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { if (!confirm(`${b.dataset.rm} を名簿から外しますか？ この人はチャットを読めなくなります。`)) return; try { await rest('DELETE', 'members?email=eq.' + encodeURIComponent(b.dataset.rm)); showMembers(); } catch (e) { err(e.message); } });
+}
+$('bMembers').onclick = showMembers;
+$('bSet').onclick = () => {
+  dlg(`<h2>設定</h2>${SES ? `<div class="note">ログイン中：${H(SES.user.email)}</div>
+    <h3 style="font-size:14px;margin:14px 0 6px">パスワードを変える</h3><div class="row"><input id="npw" type="password" autocomplete="new-password" placeholder="新しいパスワード（8 文字以上）" class="grow"><button id="npwGo">変える</button></div>` : ''}
+    <h3 style="font-size:14px;margin:14px 0 6px">新しい投稿の通知</h3>
+    <div class="row"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="sNtf"${notifyOn() ? ' checked' : ''}> 知らせる</label><span class="grow"></span><button class="sm" id="sNtfT">試す</button></div>
+    ${IS_MAC ? `<div id="sKind" style="margin:6px 0 0 22px;display:flex;flex-direction:column;gap:3px">
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="画面の右上を、青い鳥が「ピピピ」と鳴きながら 3 秒ほど飛びます"><input type="radio" name="sKind" value="bird"${notifyKind() === 'bird' ? ' checked' : ''}> 青い鳥（右上を飛ぶ・ピピピ）</label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="sKind" value="sound"${notifyKind() === 'sound' ? ' checked' : ''}> 通知音</label></div>` : ''}
+    <div class="note" id="sNtfNote">ほかの部屋や、ほかのウィンドウで作業しているときに知らせます。</div>
+    <h3 style="font-size:14px;margin:14px 0 6px">入力中の表示</h3>
+    <div class="row"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="sTyp"${typingOn() ? ' checked' : ''}> 自分が入力中であることを相手に知らせる</label></div>
+    <div class="note">打っている文字は送りません。オフにしても、ほかの人の入力中は見えます。</div>
+${!RX_OK && ME && ME.is_admin ? `<h3 style="font-size:14px;margin:14px 0 6px">「いいね」の準備（管理者だけ・1 回）</h3>
+    <div class="note">「いいね」を使うには、Supabase の <b>SQL Editor</b> で、下の「SQL をコピー」の中身を貼って <b>Run</b> してください。データは消えません。終わったら「確かめる」を押します。</div>
+    <div class="row" style="margin-top:6px"><button id="sRxCopy">SQL をコピー</button><button id="sRxChk">確かめる</button></div>` : ''}
+    <h3 style="font-size:14px;margin:14px 0 6px">接続先（Supabase）</h3><div class="note mono" style="word-break:break-all">${H(CFG.url)}</div>
+    <div class="err" id="sErr"></div>
+    <div class="row" style="margin-top:12px">${SES ? '<button id="sOut">ログアウト</button>' : ''}<span class="grow"></span><button id="sClose">閉じる</button></div>`);
+  $('sClose').onclick = closeDlg;
+  const kindNow = () => { const r = document.querySelector('input[name=sKind]:checked'); return r ? r.value : 'sound'; };
+  const sync = async () => {
+    const on = $('sNtf').checked; document.querySelectorAll('input[name=sKind]').forEach(r => r.disabled = !on);
+    const base = 'ほかの部屋や、ほかのウィンドウで作業しているときに知らせます。';
+    if (!on) { $('sNtfNote').textContent = '通知しません（未読の数は、これまでどおり出ます）。'; return; }
+    if (IS_MAC && kindNow() === 'bird') {
+      const st = await helperBird();
+      $('sNtfNote').innerHTML = st === 'ok' ? base : base + '<br><b>青い鳥を飛ばすには、補助プログラム v1.6 以降が必要です</b>（' + (st === 'old' ? '入っている補助プログラムが古い版です' : '補助プログラムが動いていません') + '）。イゴ〜るの FTIR タブ →「補助プログラム」から入れてください。それまでは鳴き声だけで知らせます。';
+    } else $('sNtfNote').textContent = base;
+  };
+  if ($('sRxCopy')) {
+    $('sRxCopy').onclick = async () => { try { await navigator.clipboard.writeText(RX_SQL); toast('SQL をコピーしました。SQL Editor に貼って Run してください'); } catch (e) { dlg(`<h2>いいねの準備の SQL</h2><textarea rows="14" style="width:100%;font:12px ui-monospace,monospace" readonly>${H(RX_SQL)}</textarea><div class="row" style="margin-top:8px"><span class="grow"></span><button onclick="closeDlg()">閉じる</button></div>`); } };
+    $('sRxChk').onclick = async () => { if (await rxCheck()) { toast('「いいね」が使えるようになりました'); closeDlg(); if (WS) { try { WS.close(); } catch (e) { } } if (CUR) { await rxLoad((MSGS[CUR] || []).map(m => m.id)); renderMsgs(); } } else toast('まだ準備できていません。SQL を Run したか確かめてください', 4000); };
+  }
+  $('sTyp').onchange = () => { try { localStorage.setItem('chatTypingOn', $('sTyp').checked ? '1' : '0'); } catch (e) { } if (!$('sTyp').checked) stopTyping(); toast($('sTyp').checked ? '入力中を知らせます' : '入力中を知らせません'); };
+  $('sNtf').onchange = () => { ls('chatNotifyOn', $('sNtf').checked ? '1' : '0'); toast($('sNtf').checked ? '通知をオンにしました' : '通知をオフにしました'); sync(); };
+  document.querySelectorAll('input[name=sKind]').forEach(r => r.onchange = () => { ls('chatNotifyKind', kindNow()); sync(); notify(true, kindNow()); });
+  $('sNtfT').onclick = () => { lastBird = 0; notify(true, IS_MAC ? kindNow() : 'sound'); };
+  sync();
+  if ($('sOut')) $('sOut').onclick = () => { if (confirm('ログアウトしますか？')) logout(); };
+  if ($('npwGo')) $('npwGo').onclick = async () => { const p = $('npw').value; if (p.length < 8) { $('sErr').textContent = '8 文字以上にしてください'; return; } try { await req(CFG.url + '/auth/v1/user', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: p }) }); $('npw').value = ''; toast('パスワードを変えました'); } catch (e) { $('sErr').textContent = e.message; } };
+};
+// 書き出し（この部屋のやりとりをテキストで）
+$('bExport').onclick = async () => {
+  if (!CUR) return; const r = ROOMS.find(x => x.id === CUR); let all = [], min = null;
+  try { for (; ;) { const got = await rest('GET', `messages?select=*&room_id=eq.${CUR}${min ? '&id=lt.' + min : ''}&order=id.desc&limit=1000`); all = got.concat(all); if (got.length < 1000) break; min = got[got.length - 1].id; } }
+  catch (e) { toast('読めませんでした：' + e.message); return; }
+  all.sort((a, b) => a.id - b.id);
+  const txt = `# ${r.name}（${all.length} 件、${new Date().toLocaleString('ja-JP')} に書き出し）\n\n` + all.map(m => `${new Date(m.created_at).toLocaleString('ja-JP')}  ${m.name}\n${m.body || ''}${m.file_name ? (m.body ? '\n' : '') + '［添付］' + m.file_name : ''}\n`).join('\n');
+  saveAs(new Blob([txt], { type: 'text/plain' }), `Chat_${r.name.replace(/[\\/:*?"<>|]/g, '_')}_${new Date().toISOString().slice(0, 10)}.txt`);
+};
+
+/* ---------- ほかのタブから ---------- */
+// 例：表計算のグラフを送る → 添付として入れて、ひとこと書いてから送信してもらう
+window.igoruChatSend = async p => {
+  const fs = (p.files || []).map(f => f instanceof File ? f : new File([f.blob], f.name || 'file', { type: f.blob.type || '' }));
+  stage(fs); if (p.text) { $('inp').value = (p.text + '\n' + $('inp').value).trim(); autosize(); }
+  setTimeout(() => $('inp').focus(), 100);
+  if (!SES || !ME) return { ok: true, msg: 'Chat にログインしてから送信してください' };
+  toast('添付しました。部屋を確かめて「送信」を押してください', 3500); return { ok: true };
+};
+window.setTheme = t => { if (t !== 'dark' && t !== 'light') return; document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('chatTheme', t); } catch (e) { } $('themeSel').value = t; };
+$('themeSel').value = document.documentElement.getAttribute('data-theme') || 'light';
+$('themeSel').onchange = () => setTheme($('themeSel').value);
+window.addEventListener('storage', e => { if (e.key === 'igoruAllTheme' && (e.newValue === 'dark' || e.newValue === 'light')) setTheme(e.newValue); });
+setInterval(() => { if (SES && SES.expires_at - Date.now() < 5 * 60e3) refresh().catch(() => { }); }, 60e3);
+function boot() { start(); }
+
+boot();
+/* ===== スマホ版のつけ足し ===== */
+(() => {
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+  // ---- キーボードが出たら、画面の高さを見えている所に合わせる（入力欄と送信ボタンが隠れない） ----
+  const vv = window.visualViewport;
+  function fit() {
+    if (!vv) return;
+    const m = $('msgs'), atBottom = m && m.scrollHeight - m.scrollTop - m.clientHeight < 40;
+    document.documentElement.style.setProperty('--appH', Math.round(vv.height) + 'px');
+    window.scrollTo(0, 0);
+    if (atBottom) requestAnimationFrame(() => { m.scrollTop = m.scrollHeight; });
+  }
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+
+  // ---- スマホのキーボードでは Enter は改行。送るのは「送信」ボタン ----
+  if (coarse) {
+    window.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'inp') e.stopPropagation(); }, true);
+    $('inp').placeholder = 'メッセージ'; $('inp').title = '';
+    // 送信ボタンを押してもキーボードを閉じない
+    $('bSend').addEventListener('pointerdown', e => e.preventDefault());
+    // メッセージを押すと、そのメッセージの操作（いいね・編集・削除・引用）を出す
+    $('msgs').addEventListener('click', e => {
+      if (e.target.closest('button, a, img, .rx')) return;
+      const m = e.target.closest('.msg'), was = m && m.classList.contains('tapped');
+      document.querySelectorAll('.msg.tapped').forEach(x => x.classList.remove('tapped'));
+      if (m && !was) m.classList.add('tapped');
+    });
+  }
+
+  // ---- 表示の明暗：自分で選んでいなければ、スマホの設定に合わせる ----
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const setBar = () => { if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--panel').trim() || '#ffffff'; };
+  new MutationObserver(setBar).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); setBar();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => { let t = null; try { t = localStorage.getItem('chatTheme'); } catch (x) { } if (!t) { document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light'); $('themeSel').value = e.matches ? 'dark' : 'light'; } });
+
+  // ---- アプリに戻ってきたら、すぐに新しいメッセージを取りに行く ----
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && typeof resync === 'function' && SES) { try { resync(); } catch (e) { } } });
+
+  // ---- オフラインでも開けるように（Service Worker）。新しい版があれば次に開いたときに使う ----
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
+
+  // ---- 「ホーム画面に追加」の案内（ブラウザで開いているときだけ、一度閉じたら出さない） ----
+  let shown = false; try { shown = localStorage.getItem('chatInstallTip') === '1'; } catch (e) { }
+  if (coarse && !standalone && !shown) {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const t = document.createElement('div'); t.id = 'mInstall';
+    t.innerHTML = `<span class="grow">${ios ? 'Safari の共有ボタン（四角に上向きの矢印）から<b>「ホーム画面に追加」</b>' : 'Chrome のメニュー <b>⋮</b> から<b>「ホーム画面に追加」</b>'}すると、アプリのように開けます。</span><button class="sm" id="mInstallX">閉じる</button>`;
+    document.body.appendChild(t);
+    $('mInstallX').onclick = () => { t.remove(); try { localStorage.setItem('chatInstallTip', '1'); } catch (e) { } };
+  }
+})();
+</script>
+</body>
+</html>
