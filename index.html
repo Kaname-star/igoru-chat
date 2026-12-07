@@ -174,6 +174,14 @@ html, body { height: 100%; overscroll-behavior: none; -webkit-tap-highlight-colo
 #mInstall { position: fixed; left: 10px; right: 10px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 45; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 10px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; }
 #mInstall b { color: var(--accent); }
 #mInstall .grow { flex: 1; }
+/* 新しい投稿のときに画面の上を飛ぶ青い鳥 */
+.mBird { position: fixed; top: calc(52px + env(safe-area-inset-top)); left: 100%; z-index: 60; pointer-events: none; animation: mBirdFly 3.2s cubic-bezier(.35,.1,.6,.9) forwards; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
+.mBird svg { display: block; animation: mBirdBob .42s ease-in-out infinite alternate; }
+.mBirdWing { transform-origin: 30px 24px; animation: mBirdFlap .16s ease-in-out infinite alternate; }
+@keyframes mBirdFly { 0% { transform: translate(0, 0); } 30% { transform: translate(calc(-30vw - 40px), 26px); } 60% { transform: translate(calc(-62vw - 40px), -4px); } 100% { transform: translate(calc(-100vw - 120px), 18px); } }
+@keyframes mBirdBob { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+@keyframes mBirdFlap { from { transform: scaleY(1); } to { transform: scaleY(-.55); } }
+@media (prefers-reduced-motion: reduce) { .mBird { animation-duration: 2s; } .mBirdWing, .mBird svg { animation: none; } }
 </style>
 </head>
 <body>
@@ -602,7 +610,7 @@ function onRT(m) {
     const d = m.payload.data || {}, rec = d.record, old = d.old_record;
     if (d.table === 'messages') {
       if (d.type === 'INSERT' && rec && TYPING[rec.user_id]) { delete TYPING[rec.user_id]; renderTyping(); }
-      if (d.type === 'INSERT' && rec) { const isNew = upsertMsg(rec) !== false && !(MSGS[rec.room_id]); if (rec.user_id !== SES.user.id && (rec.room_id !== CUR || document.hidden || hiddenTab())) { if (!MSGS[rec.room_id] || isNew !== undefined) { UNREAD[rec.room_id] = (UNREAD[rec.room_id] || 0) + (rec.room_id === CUR && !hiddenTab() && !document.hidden ? 0 : 1); renderRooms(); flagTab(true); ding(); } } }
+      if (d.type === 'INSERT' && rec) { const isNew = upsertMsg(rec) !== false && !(MSGS[rec.room_id]); if (rec.user_id !== SES.user.id && rec.room_id === CUR && !document.hidden && !hiddenTab()) ding(); if (rec.user_id !== SES.user.id && (rec.room_id !== CUR || document.hidden || hiddenTab())) { if (!MSGS[rec.room_id] || isNew !== undefined) { UNREAD[rec.room_id] = (UNREAD[rec.room_id] || 0) + (rec.room_id === CUR && !hiddenTab() && !document.hidden ? 0 : 1); renderRooms(); flagTab(true); ding(); } } }
       else if (d.type === 'UPDATE' && rec) upsertMsg(rec);
       else if (d.type === 'DELETE' && old) { for (const r in MSGS) removeMsg(r, old.id); }
     } else if (d.table === 'reactions') { rxRT(d.type, rec, old);
@@ -658,7 +666,7 @@ $('inp').addEventListener('input', onTypingInput);
 /* ---------- 通知（青い鳥・通知音） ---------- */
 // 見ていないとき（別の部屋・別のウィンドウ）にほかの人の投稿が来たら知らせる。
 // Mac：画面の右上に青い鳥が「ピピピ」と鳴きながら飛ぶ（補助プログラム v1.6 以降）。Windows など：通知音。設定で切り替え・オフ
-const IS_MAC = (() => { try { const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''; return /mac/i.test(p) && !(navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
+const IS_MAC = true; const IS_MAC0 = (() => { try { const p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''; return /mac/i.test(p) && !(navigator.maxTouchPoints > 1); } catch (e) { return false; } })();
 const HELPER = 'http://127.0.0.1:27180';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
 const notifyOn = () => { const v = ls('chatNotifyOn'); return v != null ? v !== '0' : ls('chatSound') !== 'off'; };
@@ -704,7 +712,7 @@ function notify(force, kind) {
   lastDing = Date.now(); kind = kind || notifyKind();
   if (kind === 'bird') { chirp(); flyBird(); } else beep();
 }
-const ding = notify;
+const ding = (...a) => notify(...a);
 ['pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, () => { const a = audioCtx(); if (a && a.state === 'suspended') a.resume().catch(() => { }); }, { passive: true }));
 /* ---------- 在席・不在 ---------- */
 // Chat を開いている人は「在席」、閉じている人は「不在」。開いたまま席を外すときは、自分で「不在」に切り替えられる
@@ -788,9 +796,9 @@ $('bSet').onclick = () => {
     <h3 style="font-size:14px;margin:14px 0 6px">新しい投稿の通知</h3>
     <div class="row"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="sNtf"${notifyOn() ? ' checked' : ''}> 知らせる</label><span class="grow"></span><button class="sm" id="sNtfT">試す</button></div>
     ${IS_MAC ? `<div id="sKind" style="margin:6px 0 0 22px;display:flex;flex-direction:column;gap:3px">
-      <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="画面の右上を、青い鳥が「ピピピ」と鳴きながら 3 秒ほど飛びます"><input type="radio" name="sKind" value="bird"${notifyKind() === 'bird' ? ' checked' : ''}> 青い鳥（右上を飛ぶ・ピピピ）</label>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="画面の上を、青い鳥が「ピピピ」と鳴きながら飛びます"><input type="radio" name="sKind" value="bird"${notifyKind() === 'bird' ? ' checked' : ''}> 青い鳥（画面の上を飛ぶ・ピピピ）</label>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="radio" name="sKind" value="sound"${notifyKind() === 'sound' ? ' checked' : ''}> 通知音</label></div>` : ''}
-    <div class="note" id="sNtfNote">ほかの部屋や、ほかのウィンドウで作業しているときに知らせます。</div>
+    <div class="note" id="sNtfNote">ほかの人の投稿が来たら知らせます（アプリを開いているあいだ）。</div>
     <h3 style="font-size:14px;margin:14px 0 6px">入力中の表示</h3>
     <div class="row"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="sTyp"${typingOn() ? ' checked' : ''}> 自分が入力中であることを相手に知らせる</label></div>
     <div class="note">打っている文字は送りません。オフにしても、ほかの人の入力中は見えます。</div>
@@ -804,7 +812,7 @@ ${!RX_OK && ME && ME.is_admin ? `<h3 style="font-size:14px;margin:14px 0 6px">�
   const kindNow = () => { const r = document.querySelector('input[name=sKind]:checked'); return r ? r.value : 'sound'; };
   const sync = async () => {
     const on = $('sNtf').checked; document.querySelectorAll('input[name=sKind]').forEach(r => r.disabled = !on);
-    const base = 'ほかの部屋や、ほかのウィンドウで作業しているときに知らせます。';
+    const base = 'ほかの人の投稿が来たら知らせます（アプリを開いているあいだ）。';
     if (!on) { $('sNtfNote').textContent = '通知しません（未読の数は、これまでどおり出ます）。'; return; }
     if (IS_MAC && kindNow() === 'bird') {
       const st = await helperBird();
@@ -889,6 +897,39 @@ boot();
 
   // ---- アプリに戻ってきたら、すぐに新しいメッセージを取りに行く ----
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && typeof resync === 'function' && SES) { try { resync(); } catch (e) { } } });
+
+  // ---- 新しい投稿の通知：青い鳥はアプリの画面の上を飛ぶ（Mac の補助プログラムは使わない） ----
+  helperBird = async () => 'ok';
+  flyBird = function () {
+    if (Date.now() - lastBird < 3500) return; lastBird = Date.now();
+    const b = document.createElement('div'); b.className = 'mBird'; b.setAttribute('aria-hidden', 'true');
+    // 右から左へ、ゆれながら飛んでいく小鳥（羽ばたく）
+    b.innerHTML = `<svg viewBox="0 0 64 48" width="56" height="42"><g class="mBirdBody">
+      <path d="M44 22 L60 15 L56 24 L61 30 Z" fill="#1f6fc4"/>
+      <ellipse cx="30" cy="25" rx="17" ry="13" fill="#2f8be6"/>
+      <ellipse cx="27" cy="30" rx="11" ry="7.5" fill="#cfe7ff"/>
+      <circle cx="16" cy="17" r="10" fill="#2f8be6"/>
+      <circle cx="13" cy="15" r="2.6" fill="#fff"/><circle cx="12.4" cy="15" r="1.5" fill="#1d1d1f"/>
+      <path d="M6 17 L0 19.5 L6 21 Z" fill="#f5a623"/>
+      <circle cx="12" cy="21" r="2" fill="#ff9fb0" opacity=".7"/></g>
+      <path class="mBirdWing" d="M26 22 C30 6 42 4 46 8 C40 12 36 18 32 25 Z" fill="#1f6fc4"/></svg>`;
+    document.body.appendChild(b);
+    b.addEventListener('animationend', e => { if (e.target === b) b.remove(); });
+    setTimeout(() => b.remove(), 5000);
+  };
+  // 通知を出したら、Android では短く震わせる（iPhone のブラウザは震わせられない）
+  const notify0 = notify;
+  notify = function (force, kind) { const t = lastDing; notify0(force, kind); if (lastDing !== t && navigator.vibrate) { try { navigator.vibrate([60, 60, 60]); } catch (e) { } } };
+  // iPhone は、画面を押したとき（指を離したとき）でないと音を出せるようにならないので、最初に押したときに準備しておく
+  let unlocked = false;
+  const unlock = () => {
+    const a = audioCtx(); if (!a) return;
+    if (a.state !== 'running') a.resume().catch(() => { });
+    if (!unlocked) { try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); unlocked = true; } catch (e) { } }
+  };
+  ['touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
+  // 別のアプリから戻ると音が止まっていることがあるので、戻ったら次に押したときにまた準備する
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') unlocked = false; });
 
   // ---- オフラインでも開けるように（Service Worker）。新しい版があれば次に開いたときに使う ----
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
